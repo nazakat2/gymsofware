@@ -1533,12 +1533,14 @@ router.get("/employees", async (_req, res) => {
  *               $ref: '#/components/schemas/Employee'
  */
 router.post("/employees", async (req, res) => {
-  const { name, role, phone, email, salary, commission, joinDate } = req.body;
+  const { name, role, phone, email, salary, commission, joinDate, cnic, homeAddress } = req.body;
   const [emp] = await db.insert(employeesTable).values({
     name, role, phone, email: email || null,
     salary: salary,
     commission: commission || 0,
     assignedMembers: 0,
+    cnic: cnic || null,
+    homeAddress: homeAddress || null,
     joinDate: joinDate || new Date().toISOString().split('T')[0],
     status: "active",
   }).returning();
@@ -1587,11 +1589,13 @@ router.post("/employees", async (req, res) => {
  */
 router.put("/employees/:id", async (req, res) => {
   const id = parseInt(req.params.id as string);
-  const { name, role, phone, email, salary, commission, joinDate } = req.body;
+  const { name, role, phone, email, salary, commission, joinDate, cnic, homeAddress } = req.body;
   const [updated] = await db.update(employeesTable).set({
     name, role, phone, email: email || null,
     salary: salary,
     commission: commission || 0,
+    cnic: cnic || null,
+    homeAddress: homeAddress || null,
     joinDate,
   }).where(eq(employeesTable.id, id)).returning();
   if (!updated) return res.status(404).json({ message: "Not found" });

@@ -20,16 +20,20 @@ type EmployeeForm = {
   salary: string;
   commission: string;
   joinDate: string;
+  cnic: string;
+  homeAddress: string;
 };
 
-const emptyForm: EmployeeForm = { 
-  name: "", 
-  role: "trainer", 
-  phone: "", 
-  email: "", 
-  salary: "", 
+const emptyForm: EmployeeForm = {
+  name: "",
+  role: "trainer",
+  phone: "",
+  email: "",
+  salary: "",
   commission: "",
-  joinDate: new Date().toISOString().split("T")[0]
+  joinDate: new Date().toISOString().split("T")[0],
+  cnic: "",
+  homeAddress: "",
 };
 
 export default function Employees() {
@@ -66,6 +70,8 @@ export default function Employees() {
       salary: String(emp.salary),
       commission: String(emp.commission || 0),
       joinDate: emp.joinDate ? new Date(emp.joinDate).toISOString().split("T")[0] : new Date().toISOString().split("T")[0],
+      cnic: (emp as any).cnic || "",
+      homeAddress: (emp as any).homeAddress || "",
     });
     setOpen(true);
   };
@@ -83,7 +89,9 @@ export default function Employees() {
       salary: parseFloat(form.salary),
       commission: form.commission ? parseFloat(form.commission) : undefined,
       joinDate: form.joinDate,
-    };
+      cnic: form.cnic || undefined,
+      homeAddress: form.homeAddress || undefined,
+    } as any;
     try {
       if (editId) {
         await updateEmployee.mutateAsync({ id: editId, data: payload });
@@ -233,6 +241,20 @@ export default function Employees() {
                 <Label>Commission (PKR)</Label>
                 <Input type="number" value={form.commission} onChange={(e) => setForm(f => ({ ...f, commission: e.target.value }))} placeholder="0" />
               </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label>CNIC (optional)</Label>
+                <Input value={form.cnic} onChange={(e) => setForm(f => ({ ...f, cnic: e.target.value }))} placeholder="35201-1234567-1" />
+              </div>
+              <div className="grid gap-2">
+                <Label>Date of Joining</Label>
+                <Input type="date" value={form.joinDate} onChange={(e) => setForm(f => ({ ...f, joinDate: e.target.value }))} />
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <Label>Home Address (optional)</Label>
+              <Input value={form.homeAddress} onChange={(e) => setForm(f => ({ ...f, homeAddress: e.target.value }))} placeholder="e.g. House 5, Street 3, Lahore" />
             </div>
           </div>
           <DialogFooter>
