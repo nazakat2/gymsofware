@@ -72,7 +72,8 @@ export function ChatbotWidget() {
         .slice(-MAX_HISTORY_FOR_API - 1, -1)
         .map((m) => ({ role: m.role, content: m.content }));
 
-      const res = await fetch("/api/chatbot/message", {
+      const apiBase = (import.meta.env.VITE_API_URL as string) || "";
+      const res = await fetch(`${apiBase}/api/chatbot/message`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message, history }),
