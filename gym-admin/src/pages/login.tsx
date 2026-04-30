@@ -13,7 +13,8 @@ type Step =
   | "forgot-email" | "forgot-otp" | "forgot-success";
 
 async function apiFetch(path: string, body: object) {
-  const res = await fetch(path, {
+  const apiBase = import.meta.env.VITE_API_URL || '';
+  const res = await fetch(apiBase + path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),

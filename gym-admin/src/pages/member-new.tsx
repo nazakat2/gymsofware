@@ -23,7 +23,8 @@ const REFERRAL_SOURCES = [
 ];
 
 async function apiFetch(path: string, body: object) {
-  const res = await fetch(`/api${path}`, {
+  const apiBase = import.meta.env.VITE_API_URL || '';
+  const res = await fetch(`${apiBase}/api${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -109,7 +110,7 @@ export default function AddMember() {
 
       // Save health info if any
       if (selectedConditions.length > 0 || allergies || medicalHistory) {
-        await fetch(`/api/members/${member.id}/health`, {
+        await fetch(`${import.meta.env.VITE_API_URL || ''}/api/members/${member.id}/health`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
