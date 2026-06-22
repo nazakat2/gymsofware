@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { MessageCircle, X, Send, Minus, Trash2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,8 @@ const QUICK_PROMPTS = [
 
 const STORAGE_KEY = "gym-ai-chat-history";
 const MAX_HISTORY_FOR_API = 10;
+const MAX_MESSAGES_IN_MEMORY = 50;
+const PERSIST_DEBOUNCE_MS = 1000;
 
 export function ChatbotWidget() {
   const [open, setOpen] = useState(false);
@@ -29,6 +31,7 @@ export function ChatbotWidget() {
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Load history from localStorage on mount
   useEffect(() => {
@@ -38,12 +41,15 @@ export function ChatbotWidget() {
     } catch {}
   }, []);
 
-  // Persist history
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-30)));
-    } catch {}
-  }, [messages]);
+  // Debounced persist: write to localStorage at most once per second
+  const schedulePersist = useCallback((msgs: ChatMessage[]) => {
+    if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
+    persistTimerRef.current = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(msgs.slice(-30)));
+      } catch {}
+    }, PERSIST_DEBOUNCE_MS);
+  }, []);
 
   // Auto-scroll on new message
   useEffect(() => {
@@ -63,8 +69,9 @@ export function ChatbotWidget() {
     setError(null);
     setInput("");
 
-    const next: ChatMessage[] = [...messages, { role: "user", content: message, ts: Date.now() }];
+    const next: ChatMessage[] = [...messages, { role: "user", content: message, ts: Date.now() }].slice(-MAX_MESSAGES_IN_MEMORY);
     setMessages(next);
+    schedulePersist(next);
     setLoading(true);
 
     try {
@@ -80,7 +87,11 @@ export function ChatbotWidget() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || "Assistant unavailable");
-      setMessages((m) => [...m, { role: "assistant", content: data.reply, ts: Date.now() }]);
+      setMessages((m) => {
+        const updated = [...m, { role: "assistant" as const, content: data.reply, ts: Date.now() }].slice(-MAX_MESSAGES_IN_MEMORY);
+        schedulePersist(updated);
+        return updated;
+      });
     } catch (e: any) {
       setError(e?.message || "Something went wrong. Please try again.");
     } finally {
